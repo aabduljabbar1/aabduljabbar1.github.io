@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Wallet {
+  id                String   @id @default(cuid())
+  address           String   @unique
+  label             String
+  tags              String?
+  notifyEnabled     Boolean  @default(true)
+  coinAllowlist     String?
+  coinDenylist      String?
+  includeSizeUpdate Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  lastUpdateAt      DateTime?
+  status            String   @default("stale")
+  accountValue      Float?
+  marginSummary     String?
+  unrealizedPnl     Float?
+  openPositions     Int      @default(0)
+
+  positions PositionState[]
+  events    PositionEvent[]
+  fills     FillEvent[]
+}
+
+model PositionState {
+  id          String   @id @default(cuid())
+  walletId    String
+  coin        String
+  side        String
+  size        Float
+  entryPrice  Float?
+  markPrice   Float?
+  unrealizedPnl Float?
+  leverage    Float?
+  liquidationPrice Float?
+  marginUsed  Float?
+  funding     Float?
+  rawJson     String
+  updatedAt   DateTime @updatedAt
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@unique([walletId, coin])
+}
+
+model PositionEvent {
+  id         String   @id @default(cuid())
+  walletId   String
+  coin       String
+  eventType  String
+  details    String
+  createdAt  DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+}
+
+model FillEvent {
+  id         String   @id @default(cuid())
+  walletId   String
+  rawJson    String
+  createdAt  DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+}
+
+model TelegramChat {
+  id        String   @id @default(cuid())
+  chatId    String   @unique
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model AppSetting {
+  key   String @id
+  value String
+}
